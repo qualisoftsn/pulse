@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 180" width="100%" height="100%">
+  <defs>
+    <linearGradient id="qgreen" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00838f"/>
+      <stop offset="50%" stop-color="#00b0ff"/>
+      <stop offset="100%" stop-color="#76ff03"/>
+    </linearGradient>
+    <linearGradient id="qblue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00acc1"/>
+      <stop offset="100%" stop-color="#006064"/>
+    </linearGradient>
+  </defs>
+  <path d="M 115 25 Q 150 15 170 55 L 140 70 Q 125 40 95 45 Z" fill="#76ff03"/>
+  <circle cx="80" cy="95" r="60" fill="none" stroke="url(#qblue)" stroke-width="22" stroke-dasharray="310 90" stroke-dashoffset="40"/>
+  <path d="M 45 110 L 75 135 L 130 75" fill="none" stroke="#00b0ff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="195" y="98" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="76" font-weight="800" fill="#37474f">Quali<tspan fill="#4dd0e1">Soft</tspan></text>
+  <text x="198" y="142" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="600" fill="#546e7a" letter-spacing="1px">Excellence. Simplified.</text>
+</svg>

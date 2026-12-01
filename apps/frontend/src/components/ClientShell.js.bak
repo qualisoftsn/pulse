@@ -1,0 +1,84 @@
+'use client'
+import { AuthProvider, useAuth } from '@/context/AuthContext'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+
+const NAV = [
+  { href: '/dashboard', label: 'Tableau de Bord' },
+  { href: '/calendrier', label: 'Calendrier Éditorial' },
+  { href: '/bibliotheque', label: 'Bibliothèque de Contenus' },
+  { href: '/analytics', label: 'Performances & Analytics' },
+  { href: '/profil', label: 'Profil' },
+]
+
+function Header({ user, onLogout }) {
+  return (
+    <header className="bg-[var(--qs-navy)] text-white shadow-lg">
+      <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center space-x-8">
+          <Link href="/dashboard" className="flex items-center space-x-2">
+            <div className="text-2xl font-bold">
+              <span className="text-[var(--qs-green)]">QS</span>
+              <span className="text-white ml-1">PULSE</span>
+            </div>
+          </Link>
+          <nav className="hidden md:flex items-center space-x-1">
+            {NAV.map((i) => (
+              <Link key={i.href} href={i.href}
+                className="px-3 py-2 rounded-md text-sm font-medium hover:bg-[var(--qs-navy-light)] transition-colors">
+                {i.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="flex items-center space-x-4">
+          <span className="text-sm font-medium">{user?.firstName} {user?.lastName}</span>
+          <div className="h-9 w-9 rounded-full bg-[var(--qs-green)] flex items-center justify-center text-white font-bold">
+            {user?.firstName?.[0] || 'A'}
+          </div>
+          <button onClick={onLogout}
+            className="px-3 py-1.5 border border-white/30 rounded-md text-sm hover:bg-white/10">
+            Déconnexion
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function Footer() {
+  return (
+    <footer className="bg-white border-t border-gray-200 mt-12">
+      <div className="max-w-7xl mx-auto px-4 py-6 text-center">
+        <div className="text-xl font-bold mb-2">
+          <span className="text-[var(--qs-navy)]">Q</span>
+          <span className="text-[var(--qs-green)]">UALISOFT</span>
+        </div>
+        <p className="text-sm text-gray-600">
+          📞 +221 77 441 09 02 | ✉️ abdoulayethiongane@gmail.com | 🌐 qualisoft.sn
+        </p>
+        <p className="text-sm text-gray-600 mt-1">Dakar, Sénégal – Zone UEMOA</p>
+      </div>
+    </footer>
+  )
+}
+
+function ShellContent({ children }) {
+  const { user, logout } = useAuth()
+  if (!user) return <>{children}</>
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Header user={user} onLogout={logout} />
+      <main className="flex-1">{children}</main>
+      <Footer />
+    </div>
+  )
+}
+
+export function ClientShell({ children }) {
+  return (
+    <AuthProvider>
+      <ShellContent>{children}</ShellContent>
+    </AuthProvider>
+  )
+}

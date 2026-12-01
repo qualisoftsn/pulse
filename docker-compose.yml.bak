@@ -1,0 +1,295 @@
+version: '3.8'
+
+# ============================================================
+# QUALISOFT PULSE - Infrastructure SaaS Multi-Tenant
+# Domaine : pulse.qualisoft.sn
+# Stack : 100% Open Source
+# ============================================================
+
+services:
+  # ============================================
+  # PostgreSQL - Base de données multi-tenant
+  # Port externe : 15433 (évite conflit avec 15432 du Growth Lab)
+  # ============================================
+  pulse-db:
+    image: postgres:16-alpine
+    container_name: pulse-db
+    restart: unless-stopped
+    ports:
+      - "15433:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pulse_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-qualisoft_pulse}
+      TZ: Africa/Dakar
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - pulse-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pulse_user} -d ${POSTGRES_DB:-qualisoft_pulse}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  # ============================================
+  # Redis - Cache et file d'attente Bull
+  # Port externe : 16380 (évite conflit avec 16379 du Growth Lab)
+  # ============================================
+  pulse-redis:
+    image: redis:7-alpine
+    container_name: pulse-redis
+    restart: unless-stopped
+    ports:
+      - "16380:6379"
+    volumes:
+      - ./data/redis:/data
+    networks:
+      - pulse-network
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # ============================================
+  # Backend API - Node.js + Express
+  # Port externe : 9100
+  # (À déployer à l'étape B - laissé commenté pour l'instant)
+  # ============================================
+  # pulse-backend:
+  #   build:
+  #     context: ./apps/backend
+  #     dockerfile: Dockerfile
+  #   container_name: pulse-backend
+  #   restart: unless-stopped
+  #   ports:
+  #     - "9100:9100"
+  #   environment:
+  #     - NODE_ENV=production
+  #     - PORT=9100
+  #     - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@pulse-db:5432/${POSTGRES_DB}
+  #     - REDIS_URL=redis://pulse-redis:6379
+  #     - JWT_SECRET=${JWT_SECRET}
+  #     - OLLAMA_URL=http://host.docker.internal:11434
+  #     - DOMAIN=pulse.qualisoft.sn
+  #   volumes:
+  #     - ./apps/backend:/app
+  #     - /app/node_modules
+  #   networks:
+  #     - pulse-network
+  #   depends_on:
+  #     pulse-db:
+  #       condition: service_healthy
+  #     pulse-redis:
+  #       condition: service_healthy
+  #   extra_hosts:
+  #     - "host.docker.internal:host-gateway"
+
+  # ============================================
+  # Frontend - Next.js 14
+  # Port externe : 3100
+  # (À déployer à l'étape C - laissé commenté pour l'instant)
+  # ============================================
+  # pulse-frontend:
+  #   build:
+  #     context: ./apps/frontend
+  #     dockerfile: Dockerfile
+  #   container_name: pulse-frontend
+  #   restart: unless-stopped
+  #   ports:
+  #     - "3100:3000"
+  #   environment:
+  #     - NODE_ENV=production
+  #     - NEXT_PUBLIC_API_URL=http://localhost:9100
+  #     - DOMAIN=pulse.qualisoft.sn
+  #   networks:
+  #     - pulse-network
+
+  # ============================================
+  # Worker IA - Génération asynchrone de briefs
+  # Pas de port exposé (consomme les jobs Redis)
+  # (À déployer à l'étape B - laissé commenté pour l'instant)
+  # ============================================
+  # pulse-worker:
+  #   build:
+  #     context: ./apps/worker
+  #     dockerfile: Dockerfile
+  #   container_name: pulse-worker
+  #   restart: unless-stopped
+  #   environment:
+  #     - NODE_ENV=production
+  #     - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@pulse-db:5432/${POSTGRES_DB}
+  #     - REDIS_URL=redis://pulse-redis:6379
+  #     - OLLAMA_URL=http://host.docker.internal:11434
+  #   networks:
+  #     - pulse-network
+  #   depends_on:
+  #     pulse-db:
+  #       condition: service_healthy
+  #     pulse-redis:
+  #       condition: service_healthy
+  #   extra_hosts:
+  #     - "host.docker.internal:host-gateway"
+
+networks:
+  pulse-network:
+    driver: bridge
+    name: pulse-network1~version: '3.8'
+
+# ============================================================
+# QUALISOFT PULSE - Infrastructure SaaS Multi-Tenant
+# Domaine : pulse.qualisoft.sn
+# Stack : 100% Open Source
+# ============================================================
+
+services:
+  # ============================================
+  # PostgreSQL - Base de données multi-tenant
+  # Port externe : 15433 (évite conflit avec 15432 du Growth Lab)
+  # ============================================
+  pulse-db:
+    image: postgres:16-alpine
+    container_name: pulse-db
+    restart: unless-stopped
+    ports:
+      - "15433:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pulse_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-qualisoft_pulse}
+      TZ: Africa/Dakar
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - pulse-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pulse_user} -d ${POSTGRES_DB:-qualisoft_pulse}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  # ============================================
+  # Redis - Cache et file d'attente Bull
+  # Port externe : 16380 (évite conflit avec 16379 du Growth Lab)
+  # ============================================
+  pulse-redis:
+    image: redis:7-alpine
+    container_name: pulse-redis
+    restart: unless-stopped
+    ports:
+      - "16380:6379"
+    volumes:
+      - ./data/redis:/data
+    networks:
+      - pulse-network
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # ============================================
+  # Backend API - Node.js + Express
+  # Port externe : 9100
+  # (À déployer à l'étape B - laissé commenté pour l'instant)
+  # ============================================
+  # pulse-backend:
+  #   build:
+  #     context: ./apps/backend
+  #     dockerfile: Dockerfile
+  #   container_name: pulse-backend
+  #   restart: unless-stopped
+  #   ports:
+  #     - "9100:9100"
+  #   environment:
+  #     - NODE_ENV=production
+  #     - PORT=9100
+  #     - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@pulse-db:5432/${POSTGRES_DB}
+  #     - REDIS_URL=redis://pulse-redis:6379
+  #     - JWT_SECRET=${JWT_SECRET}
+  #     - OLLAMA_URL=http://host.docker.internal:11434
+  #     - DOMAIN=pulse.qualisoft.sn
+  #   volumes:
+  #     - ./apps/backend:/app
+  #     - /app/node_modules
+  #   networks:
+  #     - pulse-network
+  #   depends_on:
+  #     pulse-db:
+  #       condition: service_healthy
+  #     pulse-redis:
+  #       condition: service_healthy
+  #   extra_hosts:
+  #     - "host.docker.internal:host-gateway"
+
+  # ============================================
+  # Frontend - Next.js 14
+  # Port externe : 3100
+  # (À déployer à l'étape C - laissé commenté pour l'instant)
+  # ============================================
+  # pulse-frontend:
+  #   build:
+  #     context: ./apps/frontend
+  #     dockerfile: Dockerfile
+  #   container_name: pulse-frontend
+  #   restart: unless-stopped
+  #   ports:
+  #     - "3100:3000"
+  #   environment:
+  #     - NODE_ENV=production
+  #     - NEXT_PUBLIC_API_URL=http://localhost:9100
+  #     - DOMAIN=pulse.qualisoft.sn
+  #   networks:
+  #     - pulse-network
+
+  # ============================================
+  # Worker IA - Génération asynchrone de briefs
+  # Pas de port exposé (consomme les jobs Redis)
+  # (À déployer à l'étape B - laissé commenté pour l'instant)
+  # ============================================
+  # pulse-worker:
+  #   build:
+  #     context: ./apps/worker
+  #     dockerfile: Dockerfile
+  #   container_name: pulse-worker
+  #   restart: unless-stopped
+  #   environment:
+  #     - NODE_ENV=production
+  #     - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@pulse-db:5432/${POSTGRES_DB}
+  #     - REDIS_URL=redis://pulse-redis:6379
+  #     - OLLAMA_URL=http://host.docker.internal:11434
+  #   networks:
+  #     - pulse-network
+  #   depends_on:
+  #     pulse-db:
+  #       condition: service_healthy
+  #     pulse-redis:
+  #       condition: service_healthy
+  #   extra_hosts:
+  #     - "host.docker.internal:host-gateway"
+
+networks:
+  pulse-network:
+    driver: bridge
+    name: pulse-network

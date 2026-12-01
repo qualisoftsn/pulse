@@ -1,0 +1,44 @@
+# Dépendances
+node_modules/
+npm-debug.log*
+
+# Variables d'environnement (SECRETS)
+.env
+.env.local
+.env.production
+
+# Données (ne jamais committer)
+data/
+*.db
+*.sqlite
+
+# Logs
+logs/
+*.log
+
+# Build
+.next/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Docker (optionnel, à adapter)
+# docker-compose.override.yml
+
+# Secrets
+*.pem
+*.key
+*.crt
+/etc/letsencrypt/
+
+# Onboarding (contient mots de passe)
+onboarding/
+/tmp/onboarding/

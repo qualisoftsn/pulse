@@ -1,0 +1,280 @@
+'use client'
+import { useState } from 'react'
+import { fetchAPI } from '@/lib/api'
+import { jsPDF } from 'jspdf'
+import { Copy, Check, FileText, Download, ThumbsUp, Archive, Loader2, ArrowLeft, Send } from 'lucide-react'
+import Link from 'next/link'
+
+const STATUS_LABELS = {
+  pending: { label: 'Génération en cours...', color: 'bg-yellow-100 text-yellow-800' },
+  draft: { label: 'Brouillon', color: 'bg-gray-100 text-gray-800' },
+  approved: { label: 'Approuvé', color: 'bg-green-100 text-green-800' },
+  published: { label: 'Publié', color: 'bg-blue-100 text-blue-800' },
+  archived: { label: 'Archivé', color: 'bg-orange-100 text-orange-800' },
+  failed: { label: 'Échec', color: 'bg-red-100 text-red-800' },
+}
+
+export default function BriefDetail({ brief: initialBrief, onBack, onStatusChange, toast }) {
+  const [brief, setBrief] = useState(initialBrief)
+  const [copied, setCopied] = useState('')
+  const [updating, setUpdating] = useState('')
+  const [exporting, setExporting] = useState('')
+
+  const copyToClipboard = async (text, field) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(field)
+      if (toast) toast('Copié dans le presse-papier', 'success')
+      setTimeout(() => setCopied(''), 2000)
+    } catch (e) { if (toast) toast('Erreur de copie', 'error') }
+  }
+
+  const updateStatus = async (status) => {
+    setUpdating(status)
+    try {
+      const r = await fetchAPI(`/api/briefs/${brief.id}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      })
+      setBrief(r.data)
+      if (onStatusChange) onStatusChange(status)
+      const labels = { approved: 'Brief approuvé ✓', published: 'Brief publié ✓', archived: 'Brief archivé ✓' }
+      if (toast) toast(labels[status] || 'Statut mis à jour', 'success')
+    } catch (e) {
+      if (toast) toast(e.message || 'Erreur lors de la mise à jour', 'error')
+    } finally {
+      setUpdating('')
+    }
+  }
+
+  const exportMarkdown = () => {
+    setExporting('md')
+    const md = `# Brief Qualisoft Pulse - ${brief.core_topic}
+**Généré le :** ${new Date(brief.created_at).toLocaleString('fr-FR')}
+**Intervenant :** ${brief.speaker}
+**Modèle IA :** ${brief.ai_model_used || 'qwen2.5:7b'}
+**Durée génération :** ${brief.generation_duration_ms ? (brief.generation_duration_ms/1000).toFixed(1)+'s' : 'N/A'}
+**Statut :** ${brief.status}
+
+---
+
+## 📺 YouTube
+**Titre :** ${brief.youtube_title || 'N/A'}
+
+**Description :**
+${brief.youtube_description || 'N/A'}
+
+---
+
+## 🎬 Script de tournage (Junior)
+${brief.junior_shooting_script || 'N/A'}
+
+---
+
+## 🎣 Hook TikTok / Reels
+${brief.tiktok_reels_hook || 'N/A'}
+
+---
+
+## 💼 Post LinkedIn
+${brief.linkedin_ceo_post || 'N/A'}
+
+---
+*Exporté depuis Qualisoft Pulse*
+`
+    const blob = new Blob([md], { type: 'text/markdown' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `brief_${brief.id.slice(0,8)}.md`
+    a.click()
+    URL.revokeObjectURL(url)
+    setExporting('')
+    if (toast) toast('Export Markdown téléchargé', 'success')
+  }
+
+  const exportPDF = () => {
+    setExporting('pdf')
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+    const margin = 15
+    const pageWidth = doc.internal.pageSize.getWidth()
+    const maxWidth = pageWidth - 2 * margin
+    let y = margin
+
+    const addText = (text, size = 10, bold = false) => {
+      doc.setFontSize(size)
+      doc.setFont('helvetica', bold ? 'bold' : 'normal')
+      const lines = doc.splitTextToSize(text, maxWidth)
+      if (y + lines.length * 5 > 280) { doc.addPage(); y = margin }
+      doc.text(lines, margin, y)
+      y += lines.length * 5 + 2
+    }
+
+    addText('BRIEF QUALISOFT PULSE', 16, true)
+    y += 3
+    addText(brief.core_topic, 12, true)
+    y += 2
+    addText(`Intervenant : ${brief.speaker}`, 9)
+    addText(`Généré le : ${new Date(brief.created_at).toLocaleString('fr-FR')}`, 9)
+    addText(`Statut : ${brief.status}`, 9)
+    y += 5
+
+    const sections = [
+      { title: '📺 YouTube - Titre', content: brief.youtube_title },
+      { title: '📝 YouTube - Description', content: brief.youtube_description },
+      { title: '🎬 Script Junior', content: brief.junior_shooting_script },
+      { title: '🎣 Hook TikTok/Reels', content: brief.tiktok_reels_hook },
+      { title: '💼 Post LinkedIn', content: brief.linkedin_ceo_post },
+    ]
+
+    sections.forEach(s => {
+      if (y > 260) { doc.addPage(); y = margin }
+      addText(s.title, 11, true)
+      addText(s.content || 'N/A', 9)
+      y += 3
+    })
+
+    doc.save(`brief_${brief.id.slice(0,8)}.pdf`)
+    setExporting('')
+    if (toast) toast('Export PDF téléchargé', 'success')
+  }
+
+  const statusInfo = STATUS_LABELS[brief.status] || STATUS_LABELS.draft
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-8">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <Link href="/dashboard" className="flex items-center space-x-2 text-[var(--qs-navy)] hover:underline">
+          <ArrowLeft className="h-4 w-4" /><span>Retour au dashboard</span>
+        </Link>
+        <div className="flex space-x-2">
+          <button onClick={exportMarkdown} disabled={exporting === 'md'}
+            className="flex items-center space-x-1 px-3 py-2 bg-gray-100 rounded-md text-sm hover:bg-gray-200 disabled:opacity-50">
+            {exporting === 'md' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+            <span>Markdown</span>
+          </button>
+          <button onClick={exportPDF} disabled={exporting === 'pdf'}
+            className="flex items-center space-x-1 px-3 py-2 bg-gray-100 rounded-md text-sm hover:bg-gray-200 disabled:opacity-50">
+            {exporting === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Titre + statut */}
+      <div className="qs-card mb-6">
+        <div className="flex items-center justify-between mb-2">
+          <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusInfo.color}`}>
+            {statusInfo.label}
+          </span>
+          <span className="text-xs text-gray-500">{new Date(brief.created_at).toLocaleString('fr-FR')}</span>
+        </div>
+        <h1 className="text-2xl font-bold text-[var(--qs-navy)]">{brief.core_topic}</h1>
+        <p className="text-sm text-gray-600 mt-1">Intervenant : {brief.speaker}</p>
+        {brief.generation_duration_ms && (
+          <p className="text-xs text-gray-400 mt-2">⏱ {(brief.generation_duration_ms/1000).toFixed(1)}s avec {brief.ai_model_used}</p>
+        )}
+      </div>
+
+      {/* YouTube */}
+      <div className="qs-card mb-4">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-bold text-[var(--qs-navy)]">📺 YouTube</h2>
+          <button onClick={() => copyToClipboard(`${brief.youtube_title}\n\n${brief.youtube_description}`, 'yt')}
+            className="flex items-center space-x-1 text-xs px-2 py-1 bg-gray-100 rounded hover:bg-gray-200">
+            {copied === 'yt' ? <><Check className="h-3 w-3" /><span>Copié</span></> : <><Copy className="h-3 w-3" /><span>Copier</span></>}
+          </button>
+        </div>
+        <div className="mb-3">
+          <span className="text-xs font-semibold text-gray-500 uppercase">Titre</span>
+          <p className="text-base font-medium text-gray-900 mt-1">{brief.youtube_title || 'N/A'}</p>
+        </div>
+        <div>
+          <span className="text-xs font-semibold text-gray-500 uppercase">Description</span>
+          <p className="text-sm text-gray-700 mt-1 whitespace-pre-wrap">{brief.youtube_description || 'N/A'}</p>
+        </div>
+      </div>
+
+      {/* Script Junior */}
+      <div className="qs-card mb-4">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-bold text-[var(--qs-navy)]">🎬 Script de tournage (Junior)</h2>
+          <button onClick={() => copyToClipboard(brief.junior_shooting_script, 'script')}
+            className="flex items-center space-x-1 text-xs px-2 py-1 bg-gray-100 rounded hover:bg-gray-200">
+            {copied === 'script' ? <><Check className="h-3 w-3" /><span>Copié</span></> : <><Copy className="h-3 w-3" /><span>Copier</span></>}
+          </button>
+        </div>
+        <div className="bg-gray-50 rounded-lg p-4 font-mono text-sm whitespace-pre-wrap text-gray-800">
+          {brief.junior_shooting_script || 'Contenu en cours de génération...'}
+        </div>
+      </div>
+
+      {/* TikTok */}
+      <div className="qs-card mb-4">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-bold text-[var(--qs-navy)]">🎣 Hook TikTok / Reels</h2>
+          <button onClick={() => copyToClipboard(brief.tiktok_reels_hook, 'tiktok')}
+            className="flex items-center space-x-1 text-xs px-2 py-1 bg-gray-100 rounded hover:bg-gray-200">
+            {copied === 'tiktok' ? <><Check className="h-3 w-3" /><span>Copié</span></> : <><Copy className="h-3 w-3" /><span>Copier</span></>}
+          </button>
+        </div>
+        <p className="text-base font-medium text-gray-900">{brief.tiktok_reels_hook || 'N/A'}</p>
+      </div>
+
+      {/* LinkedIn */}
+      <div className="qs-card mb-6">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-bold text-[var(--qs-navy)]">💼 Post LinkedIn</h2>
+          <button onClick={() => copyToClipboard(brief.linkedin_ceo_post, 'linkedin')}
+            className="flex items-center space-x-1 text-xs px-2 py-1 bg-gray-100 rounded hover:bg-gray-200">
+            {copied === 'linkedin' ? <><Check className="h-3 w-3" /><span>Copié</span></> : <><Copy className="h-3 w-3" /><span>Copier</span></>}
+          </button>
+        </div>
+        <p className="text-sm text-gray-700 whitespace-pre-wrap">{brief.linkedin_ceo_post || 'N/A'}</p>
+      </div>
+
+      {/* Actions : Approuver / Publier / Archiver */}
+      <div className="qs-card">
+        <h2 className="text-lg font-bold text-[var(--qs-navy)] mb-4">Actions sur le brief</h2>
+        <div className="flex flex-wrap gap-3">
+          <button onClick={() => updateStatus('approved')}
+            disabled={updating !== '' || brief.status === 'approved'}
+            className={`flex items-center space-x-2 px-4 py-2 rounded-md text-white transition-colors ${
+              brief.status === 'approved'
+                ? 'bg-green-400 cursor-not-allowed'
+                : 'bg-[var(--qs-green)] hover:bg-[var(--qs-green-dark)] disabled:opacity-50'
+            }`}>
+            {updating === 'approved' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ThumbsUp className="h-4 w-4" />}
+            <span>{brief.status === 'approved' ? 'Approuvé ✓' : 'Approuver'}</span>
+          </button>
+
+          <button onClick={() => updateStatus('published')}
+            disabled={updating !== '' || brief.status === 'published'}
+            className={`flex items-center space-x-2 px-4 py-2 rounded-md text-white transition-colors ${
+              brief.status === 'published'
+                ? 'bg-blue-400 cursor-not-allowed'
+                : 'bg-blue-600 hover:bg-blue-700 disabled:opacity-50'
+            }`}>
+            {updating === 'published' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            <span>{brief.status === 'published' ? 'Publié ✓' : 'Publier'}</span>
+          </button>
+
+          <button onClick={() => updateStatus('archived')}
+            disabled={updating !== '' || brief.status === 'archived'}
+            className={`flex items-center space-x-2 px-4 py-2 rounded-md text-white transition-colors ${
+              brief.status === 'archived'
+                ? 'bg-orange-400 cursor-not-allowed'
+                : 'bg-gray-600 hover:bg-gray-700 disabled:opacity-50'
+            }`}>
+            {updating === 'archived' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+            <span>{brief.status === 'archived' ? 'Archivé ✓' : 'Archiver'}</span>
+          </button>
+        </div>
+        {updating && (
+          <p className="text-sm text-gray-500 mt-3">Mise à jour en cours...</p>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  pulse-db:
+    image: postgres:16-alpine
+    container_name: pulse-db
+    restart: unless-stopped
+    ports:
+      - "15433:5432"
+    environment:
+      POSTGRES_USER: pulse_user
+      POSTGRES_PASSWORD: PuLsE_2026_Senegal_Strong
+      POSTGRES_DB: qualisoft_pulse
+      TZ: Africa/Dakar
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - pulse-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pulse_user -d qualisoft_pulse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pulse-redis:
+    image: redis:7-alpine
+    container_name: pulse-redis
+    restart: unless-stopped
+    ports:
+      - "16380:6379"
+    volumes:
+      - ./data/redis:/data
+    networks:
+      - pulse-network
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pulse-backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    container_name: pulse-backend
+    restart: unless-stopped
+    ports:
+      - "9100:9100"
+    env_file:
+      - ./apps/backend/.env
+    environment:
+      - DATABASE_URL=postgresql://pulse_user:PuLsE_2026_Senegal_Strong@pulse-db:5432/qualisoft_pulse
+      - REDIS_URL=redis://pulse-redis:6379
+      - OLLAMA_URL=http://host.docker.internal:11434
+    networks:
+      - pulse-network
+    depends_on:
+      pulse-db:
+        condition: service_healthy
+      pulse-redis:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  pulse-worker:
+    build:
+      context: ./apps/worker
+      dockerfile: Dockerfile
+    container_name: pulse-worker
+    restart: unless-stopped
+    env_file:
+      - ./apps/worker/.env
+    environment:
+      - DATABASE_URL=postgresql://pulse_user:PuLsE_2026_Senegal_Strong@pulse-db:5432/qualisoft_pulse
+      - REDIS_URL=redis://pulse-redis:6379
+      - OLLAMA_URL=http://host.docker.internal:11434/api/generate
+    networks:
+      - pulse-network
+    depends_on:
+      pulse-db:
+        condition: service_healthy
+      pulse-redis:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  pulse-frontend:
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile
+    container_name: pulse-frontend
+    restart: unless-stopped
+    ports:
+      - "3100:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://145.239.69.3:9100
+    networks:
+      - pulse-network
+    depends_on:
+      - pulse-backend
+
+networks:
+  pulse-network:
+    driver: bridge
+    name: pulse-network

@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --qs-navy: #0f2a4a;
+  --qs-navy-light: #1e3a5f;
+  --qs-green: #22c55e;
+  --qs-green-dark: #16a34a;
+  --qs-bg: #e8f4f8;
+  --qs-card: #ffffff;
+}
+
+body {
+  background: var(--qs-bg);
+  color: #1f2937;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.qs-btn-primary {
+  @apply bg-[var(--qs-green)] text-white px-4 py-2 rounded-md font-medium hover:bg-[var(--qs-green-dark)] transition-colors;
+}
+
+.qs-btn-secondary {
+  @apply bg-[var(--qs-navy)] text-white px-4 py-2 rounded-md font-medium hover:bg-[var(--qs-navy-light)] transition-colors;
+}
+
+.qs-card {
+  @apply bg-white rounded-xl shadow-sm border border-gray-100 p-6;
+}
+
+.qs-badge-active {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in 0.3s ease-out;
+}

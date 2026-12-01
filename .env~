@@ -1,0 +1,41 @@
+# ============================================================
+# QUALISOFT PULSE - Variables d'environnement
+# Domaine : pulse.qualisoft.sn
+# ============================================================
+
+# --------------------------------------------
+# PostgreSQL
+# --------------------------------------------
+POSTGRES_USER=pulse_user
+POSTGRES_PASSWORD=PuLsE_2026_Senegal!_Strong
+POSTGRES_DB=qualisoft_pulse
+
+# --------------------------------------------
+# JWT (sera utilisé à l'étape B)
+# --------------------------------------------
+JWT_SECRET=ChangeThisJWTSecret_2026_QualisoftPulse_VeryLongAndSecure
+JWT_EXPIRES_IN=7d
+
+# --------------------------------------------
+# Application
+# --------------------------------------------
+NODE_ENV=production
+DOMAIN=pulse.qualisoft.sn
+PORT_BACKEND=9100
+PORT_FRONTEND=3100
+
+# --------------------------------------------
+# Ollama / Qwen (existant sur le serveur)
+# --------------------------------------------
+OLLAMA_URL=http://host.docker.internal:11434
+MODEL_NAME=qwen2.5:7b
+
+# --------------------------------------------
+# Redis
+# --------------------------------------------
+REDIS_URL=redis://pulse-redis:6379
+
+# --------------------------------------------
+# Timezone
+# --------------------------------------------
+TZ=Africa/Dakar
