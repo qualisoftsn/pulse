@@ -1,0 +1,37 @@
+{
+  "pme": [
+    {
+      "nom": "École Sainte-Anne",
+      "slug": "sainte-anne",
+      "industry": "education",
+      "email_admin": "direction@sainte-anne.sn",
+      "first_name": "Awa",
+      "last_name": "Ndiaye",
+      "phone": "+221 77 000 00 02",
+      "plan": "starter",
+      "password_temp": "SteAnne@2026!"
+    },
+    {
+      "nom": "Qualisoft",
+      "slug": "qualisoft",
+      "industry": "tech",
+      "email_admin": "abdou@qualisoft.sn",
+      "first_name": "QS",
+      "last_name": "GROUP",
+      "phone": "+221774410902",
+      "plan": "enterprise",
+      "password_temp": "qs@2026!"
+    },
+    {
+      "nom": "TestCache",
+      "slug": "testcache",
+      "industry": "education",
+      "email_admin": "cache@test.sn",
+      "first_name": "testc",
+      "last_name": "ctest",
+      "phone": "+221774410902",
+      "plan": "starter",
+      "password_temp": "Cache@2026!"
+    }
+  ]
+}
