@@ -42,4 +42,4 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   )
 }
-export const useAuth = () => useContext(AuthContext)
+export const useAuth = () => useContext(AuthContext) || { user: null, token: null, loading: false, logout: () => {}, login: () => {} }

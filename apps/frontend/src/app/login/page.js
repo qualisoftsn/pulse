@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { fetchAPI } from '@/lib/api'
-import { Zap } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 
 export default function LoginPage() {
@@ -11,6 +11,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
+  const router = useRouter()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -21,10 +22,23 @@ export default function LoginPage() {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       })
-      login(response.data.user, response.data.token)
+
+      // DEBUG console (visible F12)
+      console.log('[LOGIN] Réponse API:', response)
+
+      // Format API : { success, token, user } — PAS response.data
+      const user = response.user || response.data?.user
+      const token = response.token || response.data?.token
+
+      if (!user || !token) {
+        throw new Error('Réponse API invalide : token ou user manquant')
+      }
+
+      // login() dans AuthContext stocke le token + fait router.push('/dashboard')
+      login(user, token)
     } catch (err) {
+      console.error('[LOGIN] Erreur:', err)
       setError(err.message || 'Échec de la connexion')
-    } finally {
       setLoading(false)
     }
   }

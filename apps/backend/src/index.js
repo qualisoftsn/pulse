@@ -18,7 +18,10 @@ app.use(cors({
 app.use(morgan('combined'));
 
 // Middleware de parsing JSON
-app.use(express.json({ limit: '10mb' }));
+app.use('/api/billing/webhook', require('./routes/billingWebhook'));
+
+  // Middleware de parsing JSON (APRES le webhook qui a besoin du body brut)
+  app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Health check
@@ -32,6 +35,21 @@ app.get('/health', (req, res) => {
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/billing', require('./routes/billing'));
+app.use('/api/social', require('./routes/social'));
+app.use('/api/notifications', require('./routes/notifications'));
+app.use('/api/onboarding', require('./routes/onboarding'));
+try {
+  try {
+  app.use('/api/oauth', require('./routes/oauth'));
+  console.log('✅ Route OAuth chargee');
+} catch (e) {
+  console.warn('⚠️  Route OAuth non chargee:', e.message);
+}
+  console.log('✅ Route OAuth chargee');
+} catch (e) {
+  console.warn('⚠️  Route OAuth non chargee:', e.message);
+}
 app.use('/api/auth', require('./routes/auth-change-password'));
 app.use('/api/tenants', require('./routes/tenants'));
 app.use('/api/users', require('./routes/users'));
@@ -59,6 +77,15 @@ app.use((err, req, res, next) => {
 });
 
 // Démarrage du serveur
+
+// Démarrer le scheduler de publication planifiée
+try {
+  const scheduler = require('./schedulers/publishScheduler');
+  scheduler.start();
+} catch (e) {
+  console.warn('⚠️  Scheduler non demarre:', e.message);
+}
+
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Qualisoft Pulse Backend running on port ${PORT}`);
 });

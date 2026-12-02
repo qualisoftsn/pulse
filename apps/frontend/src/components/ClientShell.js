@@ -1,7 +1,9 @@
 'use client'
-import { AuthProvider, useAuth } from '@/context/AuthContext'
 import Link from 'next/link'
-import Logo from './Logo'
+import { usePathname } from 'next/navigation'
+import { useAuth } from '@/context/AuthContext'
+import NotificationsDropdown from '@/components/NotificationsDropdown'
+import Footer from '@/components/Footer'
 
 const NAV = [
   { href: '/dashboard', label: 'Tableau de Bord' },
@@ -11,69 +13,71 @@ const NAV = [
   { href: '/profil', label: 'Profil' },
 ]
 
-function Header({ user, onLogout }) {
+const PUBLIC_ROUTES = ['/', '/login']
+
+export function ClientShell({ children }) {
+  const { user } = useAuth()
+  const pathname = usePathname()
+
+  if (PUBLIC_ROUTES.includes(pathname)) {
+    return <>{children}</>
+  }
+
   return (
-    <header className="bg-white border-b border-gray-200 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between">
-        <div className="flex items-center space-x-6">
-          <Link href="/dashboard">
-            <Logo height={48} />
+    <div className="min-h-screen flex flex-col" style={{ background: '#e8eef5' }}>
+      {/* NAVBAR — couleurs inline (infaillibles) */}
+      <header style={{ background: '#0e2a47' }} className="sticky top-0 z-50 shadow-md">
+        <div className="max-w-[1400px] mx-auto px-4 h-14 flex items-center justify-between gap-4">
+          <Link href="/dashboard" className="flex items-center space-x-2 flex-shrink-0">
+            <span
+              className="h-8 w-8 rounded-full flex items-center justify-center font-extrabold text-sm"
+              style={{ background: '#22c55e', color: '#ffffff' }}
+            >
+              QS
+            </span>
+            <span className="font-extrabold tracking-widest text-lg" style={{ color: '#ffffff' }}>
+              PULSE
+            </span>
           </Link>
-          <nav className="hidden md:flex items-center space-x-1">
-            {NAV.map((i) => (
-              <Link key={i.href} href={i.href}
-                className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-[var(--qs-navy)] transition-colors">
-                {i.label}
-              </Link>
-            ))}
+
+          <nav className="hidden lg:flex items-center space-x-1 overflow-x-auto">
+            {NAV.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(item.href + '/')
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="px-3 py-1.5 rounded-md text-sm font-semibold whitespace-nowrap transition-colors"
+                  style={{
+                    color: active ? '#ffffff' : '#cfe0f0',
+                    background: active ? '#17406b' : 'transparent',
+                  }}
+                >
+                  {item.label}
+                </Link>
+              )
+            })}
           </nav>
-        </div>
-        <div className="flex items-center space-x-4">
-          <div className="h-9 w-9 rounded-full bg-[var(--qs-green)] flex items-center justify-center text-white font-bold">
-            {user?.firstName?.[0] || 'A'}
+
+          <div className="flex items-center space-x-3 flex-shrink-0">
+            <span className="text-sm font-semibold hidden md:block" style={{ color: '#ffffff' }}>
+              {user?.firstName} {user?.lastName?.toUpperCase()}
+            </span>
+            <span
+              className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold"
+              style={{ background: '#22c55e', color: '#ffffff' }}
+            >
+              {user?.firstName?.[0] || 'U'}
+            </span>
+            <NotificationsDropdown />
           </div>
-          <button onClick={onLogout}
-            className="px-3 py-1.5 border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50">
-            Déconnexion
-          </button>
         </div>
-      </div>
-    </header>
-  )
-}
+      </header>
 
-function Footer() {
-  return (
-    <footer className="bg-white border-t border-gray-200 mt-12">
-      <div className="max-w-7xl mx-auto px-4 py-6 text-center">
-        <div className="flex justify-center mb-3">
-          <Logo height={36} />
-        </div>
-        <p className="text-sm text-gray-600">
-          📞 +221 77 441 09 02 | ✉️ abdoulayethiongane@gmail.com | 🌐 qualisoft.sn
-        </p>
-        <p className="text-sm text-gray-600 mt-1">Dakar, Sénégal – Zone UEMOA</p>
-      </div>
-    </footer>
-  )
-}
-
-function ShellContent({ children }) {
-  const { user, logout } = useAuth()
-  if (!user) return <>{children}</>
-  return (
-    <div className="min-h-screen flex flex-col bg-[var(--qs-bg)]">
-      <Header user={user} onLogout={logout} />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 py-6">{children}</main>
       <Footer />
     </div>
   )
 }
 
-export function ClientShell({ children }) {
-  return (
-    <AuthProvider>
-      <ShellContent>{children}</ShellContent>
-    </AuthProvider>
-  )
-}
+export default ClientShell
