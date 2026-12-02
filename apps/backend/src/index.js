@@ -42,6 +42,8 @@ app.use('/api/onboarding', require('./routes/onboarding'));
 try {
   try {
   app.use('/api/oauth', require('./routes/oauth'));
+try { app.use('/api/oauth/meta', require('./routes/oauthMeta')); console.log('✅ Route Meta OAuth chargee'); } catch (e) { console.warn('⚠️  Meta OAuth non chargee:', e.message); }
+try { app.use('/api/oauth/whatsapp', require('./routes/oauthWhatsapp')); console.log('✅ Route WhatsApp OAuth chargee'); } catch (e) { console.warn('⚠️  WhatsApp OAuth non chargee:', e.message); }
   console.log('✅ Route OAuth chargee');
 } catch (e) {
   console.warn('⚠️  Route OAuth non chargee:', e.message);

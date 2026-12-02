@@ -9,7 +9,7 @@ import Toast from '@/components/Toast'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://pulse.qualisoft.sn'
 const PLATFORMS = ['linkedin', 'facebook', 'instagram', 'tiktok', 'youtube', 'whatsapp']
-const OAUTH_PLATFORMS = ['linkedin'] // Plateformes avec OAuth automatique
+const OAUTH_PLATFORMS = ['linkedin', 'facebook', 'instagram', 'whatsapp'] // Plateformes avec OAuth automatique
 
 export default function ProfilPage() {
   const { user, token, loading: authLoading, logout } = useAuth()
@@ -35,6 +35,10 @@ export default function ProfilPage() {
     const st = params.get('linkedin')
     if (st === 'connected') { showToast('LinkedIn connecte avec succes', 'success'); loadSocialConnections() }
     else if (st === 'error') { showToast('Echec connexion LinkedIn: ' + (params.get('msg') || ''), 'error') }
+    else if (st === 'meta_connected') { showToast('Facebook et Instagram connectes avec succes', 'success'); loadSocialConnections() }
+    else if (st === 'meta_error') { showToast('Echec Meta: ' + (params.get('msg') || ''), 'error') }
+    else if (st === 'whatsapp_connected') { showToast('WhatsApp Business connecte avec succes', 'success'); loadSocialConnections() }
+    else if (st === 'whatsapp_error') { showToast('Echec WhatsApp: ' + (params.get('msg') || ''), 'error') }
     if (st) { window.history.replaceState({}, '', '/profil') }
   }, [])
 
@@ -56,7 +60,8 @@ export default function ProfilPage() {
   const connectSocial = async (platform) => {
     // Si OAuth disponible, rediriger vers LinkedIn
     if (OAUTH_PLATFORMS.includes(platform)) {
-      window.location.href = `${API}/api/oauth/${platform}?token=${token}`
+      const route = platform === 'facebook' || platform === 'instagram' ? 'meta' : platform;
+      window.location.href = `${API}/api/oauth/${route}?token=${token}`
       return
     }
 
