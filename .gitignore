@@ -34,3 +34,4 @@ data/
 
 # Lock (sauf si nécessaire pour CI)
 package-lock.json
+*.bak2
