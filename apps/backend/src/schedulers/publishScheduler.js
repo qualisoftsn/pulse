@@ -34,6 +34,7 @@ const runScheduledPublish = async () => {
       instagram: 'instagram_caption',
       tiktok: 'tiktok_reels_hook',
       youtube: 'youtube_description',
+      whatsapp: 'linkedin_ceo_post',
     };
 
     const queueMap = { linkedin: linkedinQueue, facebook: facebookQueue, instagram: instagramQueue, whatsapp: whatsappQueue };
